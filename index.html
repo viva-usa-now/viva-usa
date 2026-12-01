@@ -481,10 +481,30 @@ h1, h2, h3 { font-family: var(--site-font-heading); }
   flex: 0 0 18px !important;
 }
 </style>
+  .payment-confirmation {
+  background: #eef5f8;
+  border: 1px solid #cbdde7;
+  border-radius: 12px;
+  padding: 24px;
+  margin: 20px auto;
+  max-width: 800px;
+  text-align: center;
+  color: #123B5D;
+}
+
+.payment-confirmation h2 {
+  margin-top: 0;
+  color: #123B5D;
+}
 
 </head>
 <body>
 <div id="app">
+  <div id="paymentConfirmation" class="payment-confirmation" hidden>
+  <h2>Pagamento confirmado!</h2>
+  <p>Obrigado por contratar o Viva USA.</p>
+  <p>Recebemos seu pedido e entraremos em contato pelo e-mail informado.</p>
+</div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Viva USA início" style="text-decoration:none">Viva <span>USA</span></a>
 <nav class="tab-nav" aria-label="Navegação principal">
@@ -2962,9 +2982,14 @@ async function verifyStripePayment() {
 
   if (error) throw error;
 
-  if (data?.paid) {
-    alert("Pagamento confirmado! Obrigado por contratar o Viva USA.");
-  } else {
+ if (data?.paid) {
+  const confirmation = document.getElementById("paymentConfirmation");
+
+  if (confirmation) {
+    confirmation.hidden = false;
+    confirmation.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+} else {
     alert("Seu pagamento ainda está sendo processado. Consulte novamente em instantes.");
   }
 
