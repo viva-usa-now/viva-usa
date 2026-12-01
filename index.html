@@ -2987,9 +2987,15 @@ async function verifyStripePayment() {
   const confirmation = document.getElementById("paymentConfirmation");
 
   if (confirmation) {
-    confirmation.hidden = false;
-    confirmation.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
+  const productName = data.product_name || "Serviço Viva USA";
+
+  confirmation.querySelector("h2").textContent = "Pagamento confirmado!";
+  confirmation.querySelector("p").textContent =
+    `Serviço contratado: ${productName}`;
+
+  confirmation.hidden = false;
+  confirmation.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 } else {
     alert("Seu pagamento ainda está sendo processado. Consulte novamente em instantes.");
   }
