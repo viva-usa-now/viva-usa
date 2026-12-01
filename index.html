@@ -501,9 +501,11 @@ h1, h2, h3 { font-family: var(--site-font-heading); }
 </head>
 <body>
 <div id="app">
-  <div id="paymentConfirmation" class="payment-confirmation" hidden>
+ <div id="paymentConfirmation" class="payment-confirmation" hidden>
   <h2>Pagamento confirmado!</h2>
   <p>Obrigado por contratar o Viva USA.</p>
+  <p id="paymentProductName"></p>
+  <p id="paymentAmount"></p>
   <p>Recebemos seu pedido e entraremos em contato pelo e-mail informado.</p>
 </div>
   <header class="topbar">
@@ -2987,11 +2989,25 @@ async function verifyStripePayment() {
   const confirmation = document.getElementById("paymentConfirmation");
 
   if (confirmation) {
-  const productName = data.product_name || "Serviço Viva USA";
+ const productName = data.product_name || "Serviço Viva USA";
 
-  confirmation.querySelector("h2").textContent = "Pagamento confirmado!";
-  confirmation.querySelector("p").textContent =
-    `Serviço contratado: ${productName}`;
+const productElement = document.getElementById("paymentProductName");
+const amountElement = document.getElementById("paymentAmount");
+
+if (productElement) {
+  productElement.textContent = `Serviço contratado: ${productName}`;
+}
+
+if (amountElement) {
+  const amount = Number(data.amount_total || 0) / 100;
+  const currency = (data.currency || "usd").toUpperCase();
+
+  amountElement.textContent =
+    `Valor pago: ${new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency
+    }).format(amount)}`;
+}
 
   confirmation.hidden = false;
   confirmation.scrollIntoView({ behavior: "smooth", block: "center" });
