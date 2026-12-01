@@ -506,6 +506,7 @@ h1, h2, h3 { font-family: var(--site-font-heading); }
   <p>Obrigado por contratar o Viva USA.</p>
   <p id="paymentProductName"></p>
   <p id="paymentAmount"></p>
+   <p id="paymentReference"></p>
   <p>Recebemos seu pedido e entraremos em contato pelo e-mail informado.</p>
 </div>
   <header class="topbar">
@@ -2997,7 +2998,12 @@ const amountElement = document.getElementById("paymentAmount");
 if (productElement) {
   productElement.textContent = `Serviço contratado: ${productName}`;
 }
+const referenceElement = document.getElementById("paymentReference");
 
+if (referenceElement) {
+  referenceElement.textContent =
+    `Referência do pedido: ${sessionId.slice(-8)}`;
+}
 if (amountElement) {
   const amount = Number(data.amount_total || 0) / 100;
   const currency = (data.currency || "usd").toUpperCase();
