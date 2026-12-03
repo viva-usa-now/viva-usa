@@ -513,6 +513,82 @@ h1, h2, h3 { font-family: var(--site-font-heading); }
    <p id="paymentReference"></p>
   <p>Recebemos seu pedido e entraremos em contato pelo e-mail informado.</p>
 </div>
+  <div id="serviceIntakeForm" hidden>
+  <h2>Vamos começar seu atendimento!</h2>
+  <p>Preencha as informações abaixo para que possamos preparar seu planejamento personalizado.</p>
+
+  <label class="field full">
+    Nome completo
+    <input id="intakeName" type="text" maxlength="150" required>
+  </label>
+
+  <label class="field full">
+    Cidade ou região desejada nos Estados Unidos
+    <input id="intakeRegion" type="text" maxlength="200" required>
+  </label>
+
+  <label class="field full">
+    Data prevista da mudança
+    <input id="intakeMoveDate" type="text" maxlength="100" placeholder="Ex.: junho de 2027">
+  </label>
+
+  <label class="field full">
+    Quantas pessoas irão morar juntas?
+    <input id="intakeFamilySize" type="number" min="1" max="20" required>
+  </label>
+
+  <label class="field full">
+    Idade dos filhos, se houver
+    <input id="intakeChildrenAges" type="text" maxlength="150" placeholder="Ex.: 5 e 9 anos">
+  </label>
+
+  <label class="field full">
+    Orçamento mensal aproximado para aluguel (US$)
+    <input id="intakeRentBudget" type="number" min="0">
+  </label>
+
+  <label class="field full">
+    Profissão ou área de trabalho
+    <input id="intakeProfession" type="text" maxlength="200">
+  </label>
+
+  <label class="field full">
+    Situação profissional nos Estados Unidos
+    <select id="intakeJobStatus">
+      <option value="">Selecione</option>
+      <option value="Já tenho emprego">Já tenho emprego</option>
+      <option value="Estou procurando emprego">Estou procurando emprego</option>
+      <option value="Pretendo procurar após a chegada">Pretendo procurar após a chegada</option>
+      <option value="Ainda não defini">Ainda não defini</option>
+    </select>
+  </label>
+
+  <label class="field full">
+    As crianças precisarão de escola?
+    <select id="intakeSchoolNeeds">
+      <option value="">Selecione</option>
+      <option value="Sim">Sim</option>
+      <option value="Não">Não</option>
+      <option value="Não se aplica">Não se aplica</option>
+    </select>
+  </label>
+
+  <label class="field full">
+    Principais prioridades ou preocupações
+    <textarea id="intakePriorities" rows="4" maxlength="2000"></textarea>
+  </label>
+
+  <label class="field full">
+    Observações adicionais
+    <textarea id="intakeNotes" rows="5" maxlength="3000"></textarea>
+  </label>
+
+  <button class="button" id="submitIntakeForm" type="button">
+    Enviar informações para iniciar atendimento
+  </button>
+
+  <p id="intakeStatus" role="status" aria-live="polite"></p>
+</div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Viva USA início" style="text-decoration:none">Viva <span>USA</span></a>
 <nav class="tab-nav" aria-label="Navegação principal">
@@ -1661,6 +1737,79 @@ document.getElementById("requestPhone").value = "";
   status.textContent = "Solicitação enviada com sucesso!";
   } catch (error) {
     status.textContent = "Não foi possível enviar: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("submitIntakeForm")?.addEventListener("click", async () => {
+  const button = document.getElementById("submitIntakeForm");
+  const status = document.getElementById("intakeStatus");
+  const intakeForm = document.getElementById("serviceIntakeForm");
+
+  if (!supabaseClient) {
+    status.textContent = "Serviço indisponível. Tente novamente mais tarde.";
+    return;
+  }
+
+  const { data: { session }, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError || !session?.user) {
+    status.textContent = "Entre na sua conta para enviar as informações.";
+    return;
+  }
+
+  const sessionId = intakeForm?.dataset.sessionId;
+
+  if (!sessionId) {
+    status.textContent = "Não encontramos o pedido pago. Entre em contato com o Viva USA.";
+    return;
+  }
+
+  const intake = {
+    name: document.getElementById("intakeName").value.trim(),
+    region: document.getElementById("intakeRegion").value.trim(),
+    moveDate: document.getElementById("intakeMoveDate").value.trim(),
+    familySize: document.getElementById("intakeFamilySize").value.trim(),
+    childrenAges: document.getElementById("intakeChildrenAges").value.trim(),
+    rentBudget: document.getElementById("intakeRentBudget").value.trim(),
+    profession: document.getElementById("intakeProfession").value.trim(),
+    jobStatus: document.getElementById("intakeJobStatus").value,
+    schoolNeeds: document.getElementById("intakeSchoolNeeds").value,
+    priorities: document.getElementById("intakePriorities").value.trim(),
+    notes: document.getElementById("intakeNotes").value.trim()
+  };
+
+  if (!intake.name || !intake.region || !intake.familySize) {
+    status.textContent = "Preencha seu nome, região desejada e número de pessoas.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Enviando suas informações...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "submit-service-details",
+      {
+        body: {
+          session_id: sessionId,
+          intake
+        }
+      }
+    );
+
+    if (error) throw error;
+    if (!data?.success) {
+      throw new Error(data?.error || "Não foi possível salvar as informações.");
+    }
+
+    status.textContent =
+      "Informações enviadas com sucesso! O Viva USA dará início ao seu atendimento.";
+
+  } catch (error) {
+    status.textContent = "Erro ao enviar: " + error.message;
   } finally {
     button.disabled = false;
   }
@@ -3119,8 +3268,28 @@ if (amountElement) {
     }).format(amount)}`;
 }
 
-  confirmation.hidden = false;
-  confirmation.scrollIntoView({ behavior: "smooth", block: "center" });
+ confirmation.hidden = false;
+
+const intakeForm = document.getElementById("serviceIntakeForm");
+
+const productName = (data.product_name || "").toLowerCase();
+
+const isPackage =
+  productName.includes("chegada tranquila") ||
+  productName.includes("mudança completa");
+
+if (intakeForm && data.paid && isPackage) {
+  intakeForm.dataset.sessionId = sessionId;
+  intakeForm.dataset.productName = data.product_name || "";
+
+  intakeForm.hidden = false;
+}
+
+confirmation.scrollIntoView({ behavior: "smooth", block: "center" });
+
+if (intakeForm && !intakeForm.hidden) {
+  intakeForm.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 }
 } else {
     alert("Seu pagamento ainda está sendo processado. Consulte novamente em instantes.");
