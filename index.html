@@ -3272,11 +3272,11 @@ if (amountElement) {
 
 const intakeForm = document.getElementById("serviceIntakeForm");
 
-const productName = (data.product_name || "").toLowerCase();
+const packageProductName = (data.product_name || "").toLowerCase();
 
 const isPackage =
-  productName.includes("chegada tranquila") ||
-  productName.includes("mudança completa");
+ packageProductName.includes("chegada tranquila") ||
+packageProductName.includes("mudança completa");
 
 if (intakeForm && data.paid && isPackage) {
   intakeForm.dataset.sessionId = sessionId;
